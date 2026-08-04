@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auralis — Uma inteligência que aprende sozinha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0b14;
+    --bg-alt:#0e1020;
+    --panel-1:#12142250;
+    --glass:rgba(255,255,255,0.045);
+    --glass-strong:rgba(255,255,255,0.07);
+    --glass-border:rgba(255,255,255,0.09);
+    --ink:#f1f2f8;
+    --ink-dim:#9497b3;
+    --ink-faint:#666a86;
+    --violet:#8a7cff;
+    --violet-soft:#8a7cff33;
+    --aurora:#48e6c4;
+    --aurora-soft:#48e6c433;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{font-family:'Bricolage Grotesque',sans-serif;}
+
+  /* corner brackets — telemetry / HUD frame, borrowed from technical reference */
+  .corner-box{position:relative;}
+  .corner-box::before{content:'';position:absolute;top:-1px;left:-1px;width:10px;height:10px;border-top:2px solid #ffffffd0;border-left:2px solid #ffffffd0;}
+  .corner-box::after{content:'';position:absolute;bottom:-1px;right:-1px;width:10px;height:10px;border-bottom:2px solid #ffffffd0;border-right:2px solid #ffffffd0;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  a{color:inherit;text-decoration:none;}
+  ::selection{background:var(--violet);color:#fff;}
+  :focus-visible{outline:2px solid var(--aurora);outline-offset:3px;border-radius:4px;}
+
+  /* ambient aurora wash */
+  .aurora-field{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;}
+  .blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:0.28;}
+  .blob-1{width:520px;height:520px;background:var(--violet);top:-160px;left:-120px;animation:drift1 26s ease-in-out infinite;}
+  .blob-2{width:460px;height:460px;background:var(--aurora);bottom:-140px;right:-100px;animation:drift2 30s ease-in-out infinite;}
+  .blob-3{width:360px;height:360px;background:#5a4bff;top:40%;right:8%;animation:drift3 22s ease-in-out infinite;opacity:0.16;}
+  @keyframes drift1{0%,100%{transform:translate(0,0)}50%{transform:translate(60px,80px)}}
+  @keyframes drift2{0%,100%{transform:translate(0,0)}50%{transform:translate(-70px,-50px)}}
+  @keyframes drift3{0%,100%{transform:translate(0,0)}50%{transform:translate(-40px,60px)}}
+
+  .grid-overlay{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,0.035) 1px,transparent 1px),
+                      linear-gradient(90deg,rgba(255,255,255,0.035) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(ellipse 80% 60% at 50% 0%, black 40%, transparent 90%);
+  }
+
+  .wrap{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:0 28px;}
+
+  /* NAV */
+  nav{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    padding:20px 0;
+    transition:background .3s ease, border-color .3s ease, backdrop-filter .3s ease;
+    border-bottom:1px solid transparent;
+  }
+  nav.scrolled{
+    background:rgba(10,11,20,0.72);
+    backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--glass-border);
+  }
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:19px;letter-spacing:0.01em;}
+  .brand-mark{width:30px;height:30px;position:relative;}
+  .brand-mark svg{width:100%;height:100%;}
+  .nav-links{display:flex;gap:34px;font-size:14px;color:var(--ink-dim);}
+  .nav-links a{transition:color .2s;}
+  .nav-links a:hover{color:var(--ink);}
+  .nav-actions{display:flex;align-items:center;gap:14px;}
+  @media (max-width:860px){.nav-links{display:none;}}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:14px;font-weight:500;
+    padding:10px 20px;border-radius:9px;
+    cursor:pointer;transition:all .25s ease;
+    white-space:nowrap;
+  }
+  .btn-ghost{border:1px solid var(--glass-border);color:var(--ink);background:transparent;}
+  .btn-ghost:hover{border-color:#ffffff33;background:var(--glass);}
+  .btn-solid{
+    background:linear-gradient(135deg,var(--violet),#6a5cff);
+    color:#fff;box-shadow:0 0 0 1px #ffffff14 inset, 0 10px 30px -10px #8a7cff70;
+  }
+  .btn-solid:hover{box-shadow:0 0 0 1px #ffffff22 inset, 0 12px 34px -8px #8a7cffa0;transform:translateY(-1px);}
+  .btn-aurora{
+    background:transparent;border:1px solid var(--aurora-soft);color:var(--aurora);
+  }
+  .btn-aurora:hover{background:var(--aurora-soft);}
+
+  /* HERO */
+  .hero{
+    position:relative;
+    padding:168px 0 60px;
+    text-align:center;
+  }
+  .hero::before{
+    content:'';position:absolute;inset:-40px 0 0;z-index:-1;pointer-events:none;
+    background:radial-gradient(circle at 50% 20%, transparent 0%, transparent 35%, var(--bg) 78%);
+  }
+  .badge{
+    display:inline-flex;align-items:center;gap:10px;
+    padding:7px 16px 7px 12px;border-radius:100px;
+    border:1px solid var(--glass-border);background:var(--glass);
+    font-size:12.5px;color:var(--ink-dim);letter-spacing:0.03em;
+    margin-bottom:34px;
+  }
+  .dot-pulse{width:7px;height:7px;border-radius:50%;background:var(--aurora);position:relative;}
+  .dot-pulse::after{
+    content:'';position:absolute;inset:-5px;border-radius:50%;
+    border:1px solid var(--aurora);opacity:.6;
+    animation:pulseRing 2s ease-out infinite;
+  }
+  @keyframes pulseRing{0%{transform:scale(.6);opacity:.7;}100%{transform:scale(2.1);opacity:0;}}
+
+  #genesis-canvas{
+    display:block;margin:0 auto;width:100%;max-width:900px;height:260px;
+  }
+  @media (max-width:640px){#genesis-canvas{height:170px;}}
+
+  .hero-sub{
+    max-width:560px;margin:-10px auto 40px;
+    font-size:17px;line-height:1.65;color:var(--ink-dim);
+  }
+  .hero-ctas{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:20px;}
+  .hero-ctas .btn{padding:13px 26px;font-size:14.5px;}
+  .hero-note{font-size:12.5px;color:var(--ink-faint);margin-top:4px;}
+
+  /* BRAIN TELEMETRY STRIP */
+  .telemetry{padding:70px 0 30px;position:relative;}
+  .telemetry-grid{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:14px;
+  }
+  @media (max-width:900px){.telemetry-grid{grid-template-columns:repeat(2,1fr);}}
+  .t-card{
+    border:1px solid var(--glass-border);background:var(--glass);
+    border-radius:14px;padding:20px 20px 18px;
+    position:relative;overflow:hidden;
+  }
+  .t-card::before{
+    content:'';position:absolute;top:0;left:0;right:0;height:1px;
+    background:linear-gradient(90deg,transparent,#ffffff40,transparent);
+  }
+  .t-label{font-size:11.5px;color:var(--ink-faint);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:10px;display:block;}
+  .t-value{font-size:28px;font-weight:600;font-family:'JetBrains Mono',monospace;letter-spacing:-0.01em;}
+  .t-value span{font-size:15px;color:var(--ink-dim);font-weight:400;}
+  .t-bar{height:4px;border-radius:99px;background:#ffffff12;margin-top:12px;overflow:hidden;}
+  .t-bar-fill{height:100%;border-radius:99px;width:0%;background:linear-gradient(90deg,var(--violet),var(--aurora));transition:width 1.6s cubic-bezier(.2,.8,.2,1);}
+
+  /* SECTIONS GENERIC */
+  section{position:relative;}
+  .section-pad{padding:110px 0;}
+  .eyebrow{
+    font-size:12.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--aurora);
+    display:flex;align-items:center;gap:10px;margin-bottom:16px;font-weight:600;
+  }
+  .eyebrow::before{content:'';width:22px;height:1px;background:var(--aurora);}
+  .section-title{font-size:clamp(28px,4vw,42px);font-weight:600;letter-spacing:-0.01em;line-height:1.15;max-width:640px;}
+  .section-sub{font-size:16px;color:var(--ink-dim);max-width:520px;margin-top:16px;line-height:1.6;}
+
+  /* CHAT PREVIEW */
+  .chat-mock{
+    margin-top:56px;border-radius:20px;border:1px solid var(--glass-border);
+    background:linear-gradient(180deg,#ffffff08,#ffffff02);
+    overflow:hidden;box-shadow:0 40px 80px -30px #00000090;
+  }
+  .chat-topbar{
+    display:flex;align-items:center;gap:8px;padding:14px 18px;
+    border-bottom:1px solid var(--glass-border);background:#ffffff05;
+  }
+  .chat-topbar .dots{display:flex;gap:6px;}
+  .chat-topbar .dots span{width:9px;height:9px;border-radius:50%;background:#ffffff20;}
+  .chat-topbar .title{margin-left:auto;font-size:12.5px;color:var(--ink-faint);}
+  .chat-body{display:grid;grid-template-columns:220px 1fr;min-height:340px;}
+  @media (max-width:760px){.chat-body{grid-template-columns:1fr;}.chat-sidebar{display:none;}}
+  .chat-sidebar{border-right:1px solid var(--glass-border);padding:16px;}
+  .chat-new{
+    display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);
+    border:1px solid var(--glass-border);border-radius:9px;padding:9px 12px;margin-bottom:16px;
+  }
+  .chat-hist-item{font-size:12.5px;color:var(--ink-faint);padding:8px 10px;border-radius:7px;margin-bottom:2px;}
+  .chat-hist-item.active{background:var(--glass);color:var(--ink-dim);}
+  .chat-main{padding:26px 28px;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;}
+  .msg{max-width:78%;padding:12px 15px;border-radius:14px;font-size:14px;line-height:1.55;}
+  .msg.user{align-self:flex-end;background:linear-gradient(135deg,var(--violet),#6a5cff);color:#fff;border-bottom-right-radius:4px;}
+  .msg.ai{align-self:flex-start;background:#ffffff08;border:1px solid var(--glass-border);color:var(--ink-dim);border-bottom-left-radius:4px;}
+  .typing-caret{display:inline-block;width:2px;height:14px;background:var(--aurora);margin-left:2px;vertical-align:middle;animation:blink 1s step-start infinite;}
+  @keyframes blink{50%{opacity:0;}}
+  .chat-inputbar{margin-top:16px;display:flex;align-items:center;gap:10px;border:1px solid var(--glass-border);border-radius:12px;padding:11px 14px;color:var(--ink-faint);font-size:13px;}
+
+  /* FEATURE GRID */
+  .feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--glass-border);border:1px solid var(--glass-border);border-radius:16px;overflow:hidden;margin-top:56px;}
+  @media (max-width:860px){.feat-grid{grid-template-columns:repeat(2,1fr);}}
+  @media (max-width:560px){.feat-grid{grid-template-columns:1fr;}}
+  .feat{background:#0d0e19;padding:30px 26px;transition:background .25s;}
+  .feat:hover{background:#12142a;}
+  .feat-icon{width:34px;height:34px;margin-bottom:16px;color:var(--aurora);}
+  .feat h3{font-size:15.5px;font-weight:600;margin-bottom:8px;}
+  .feat p{font-size:13.5px;color:var(--ink-dim);line-height:1.55;}
+
+  /* STUDY MODE */
+  .study-panel{
+    margin-top:56px;border:1px solid var(--glass-border);border-radius:18px;
+    background:radial-gradient(circle at 20% 0%,#8a7cff14,transparent 60%),var(--glass);
+    padding:36px;display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:center;
+  }
+  @media (max-width:800px){.study-panel{grid-template-columns:1fr;}}
+  .study-clock{
+    border:1px solid var(--glass-border);border-radius:14px;padding:22px;background:#00000030;
+  }
+  .study-row{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-dim);padding:9px 0;border-bottom:1px solid #ffffff0a;}
+  .study-row:last-child{border-bottom:none;}
+  .study-row b{color:var(--ink);font-weight:500;font-family:'JetBrains Mono',monospace;}
+  .status-live{display:inline-flex;align-items:center;gap:6px;color:var(--aurora);font-size:12px;}
+
+  /* SECURITY */
+  .protocol-list{display:flex;flex-direction:column;gap:0;margin-top:40px;border-top:1px solid var(--glass-border);}
+  .protocol-item{display:flex;gap:20px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--glass-border);}
+  .protocol-item .idx{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-faint);width:26px;flex-shrink:0;}
+  .protocol-item p{font-size:14.5px;color:var(--ink-dim);}
+  .protocol-item strong{color:var(--ink);font-weight:500;}
+
+  /* FOOTER CTA */
+  .final-cta{
+    text-align:center;padding:110px 28px;border-top:1px solid var(--glass-border);
+    background:radial-gradient(ellipse 60% 50% at 50% 100%,#8a7cff1a,transparent);
+  }
+  footer{border-top:1px solid var(--glass-border);padding:36px 0;}
+  .footer-inner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;}
+  .footer-links{display:flex;gap:24px;font-size:13px;color:var(--ink-faint);}
+  .footer-links a:hover{color:var(--ink-dim);}
+  .copyright{font-size:12.5px;color:var(--ink-faint);}
+
+  @media (prefers-reduced-motion: reduce){
+    .blob,.dot-pulse::after,.typing-caret{animation:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="aurora-field">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+<div class="grid-overlay"></div>
+
+<nav id="nav">
+  <div class="wrap nav-inner">
+    <div class="brand">
+      <span class="brand-mark">
+        <svg viewBox="0 0 30 30" fill="none">
+          <circle cx="15" cy="15" r="13.5" stroke="#8a7cff" stroke-width="1.4" opacity="0.5"/>
+          <circle cx="15" cy="6" r="2" fill="#48e6c4"/>
+          <circle cx="24" cy="19" r="2" fill="#8a7cff"/>
+          <circle cx="6" cy="19" r="2" fill="#8a7cff"/>
+          <path d="M15 6 L24 19 L6 19 Z" stroke="#ffffff40" stroke-width="1"/>
+        </svg>
+      </span>
+      Auralis
+    </div>
+    <div class="nav-links">
+      <a href="#cerebro">Cérebro</a>
+      <a href="#chat">Plataforma</a>
+      <a href="#estudo">Modo Estudo</a>
+      <a href="#seguranca">Segurança</a>
+      <a href="#">API</a>
+    </div>
+    <div class="nav-actions">
+      <a class="btn btn-ghost" href="auralis-auth.html">Entrar</a>
+      <a class="btn btn-solid" href="auralis-auth.html">Criar Conta</a>
+    </div>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="badge"><span class="dot-pulse"></span> SISTEMA EM APRENDIZADO CONTÍNUO</div>
+    <canvas id="genesis-canvas" aria-label="Logotipo animado da Auralis se formando a partir de uma rede neural de partículas" role="img"></canvas>
+    <p class="hero-sub">Uma inteligência artificial construída do zero. Sem depender de outras IAs para pensar — apenas o próprio cérebro, estudando, testando e evoluindo todos os dias.</p>
+    <div class="hero-ctas">
+      <a class="btn btn-solid" href="auralis-auth.html" style="padding:14px 30px;">Começar Agora</a>
+      <a class="btn btn-ghost" href="#cerebro" style="padding:14px 30px;">Ver como ela pensa →</a>
+    </div>
+    <p class="hero-note">Sem cartão de crédito · acesso imediato ao chat</p>
+  </div>
+</section>
+
+<section class="telemetry" id="cerebro">
+  <div class="wrap">
+    <div class="eyebrow">CÉREBRO DA AURALIS · AO VIVO</div>
+    <div class="telemetry-grid" id="telemetry-grid">
+      <div class="t-card corner-box">
+        <span class="t-label">Conhecimento acumulado</span>
+        <div class="t-value" data-count="18742" data-suffix=""> 0</div>
+        <div class="t-bar"><div class="t-bar-fill" data-fill="82"></div></div>
+      </div>
+      <div class="t-card corner-box">
+        <span class="t-label">Horas estudadas</span>
+        <div class="t-value" data-count="3160" data-suffix="h">0h</div>
+        <div class="t-bar"><div class="t-bar-fill" data-fill="64"></div></div>
+      </div>
+      <div class="t-card corner-box">
+        <span class="t-label">Confiança média</span>
+        <div class="t-value" data-count="91" data-suffix="%">0%</div>
+        <div class="t-bar"><div class="t-bar-fill" data-fill="91"></div></div>
+      </div>
+      <div class="t-card corner-box">
+        <span class="t-label">Áreas dominadas</span>
+        <div class="t-value" data-count="47" data-suffix=""> 0</div>
+        <div class="t-bar"><div class="t-bar-fill" data-fill="47"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-pad" id="chat">
+  <div class="wrap">
+    <div class="eyebrow">A PLATAFORMA</div>
+    <h2 class="section-title">Um chat que parece vivo, não uma tela de espera.</h2>
+    <p class="section-sub">Histórico de conversas, upload de arquivos e imagens, respostas digitando em tempo real — tudo dentro de uma interface própria, sem máscara de outro produto.</p>
+
+    <div class="chat-mock corner-box">
+      <div class="chat-topbar">
+        <div class="dots"><span></span><span></span><span></span></div>
+        <span class="title mono">auralis · nova conversa</span>
+      </div>
+      <div class="chat-body">
+        <div class="chat-sidebar">
+          <div class="chat-new">+ Nova conversa</div>
+          <div class="chat-hist-item active">Plano de estudo — redes neurais</div>
+          <div class="chat-hist-item">Revisão de contrato</div>
+          <div class="chat-hist-item">Ideias para landing page</div>
+          <div class="chat-hist-item">Correção de texto — PT-BR</div>
+        </div>
+        <div class="chat-main">
+          <div class="msg user">Explica como funciona seu modo de estudo agendado.</div>
+          <div class="msg ai" id="typing-msg">Toda segunda, das 02h às 08h, eu reorganizo o que aprendi, elimino duplicações e crio novas conexões — sem parar de te atender.<span class="typing-caret"></span></div>
+        </div>
+      </div>
+      <div class="wrap" style="padding:0 28px 22px;">
+        <div class="chat-inputbar">Escreva uma mensagem para a Auralis… <span style="margin-left:auto;" class="mono">↵</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-pad">
+  <div class="wrap">
+    <div class="eyebrow">CAPACIDADES</div>
+    <h2 class="section-title">Ela não só responde. Ela constrói.</h2>
+    <div class="feat-grid">
+      <div class="feat">
+        <svg class="feat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+        <h3>Aprende sozinha</h3>
+        <p>Nenhuma resposta vem de outra IA — todo conhecimento nasce do próprio sistema de estudo.</p>
+      </div>
+      <div class="feat">
+        <svg class="feat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg>
+        <h3>Painel administrativo</h3>
+        <p>CPU, RAM, disco, usuários, logs e backups — controle total da plataforma em um só lugar.</p>
+      </div>
+      <div class="feat">
+        <svg class="feat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 17V7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/></svg>
+        <h3>Entrega, não hospeda</h3>
+        <p>Quando cria um site, sistema ou app, entrega os arquivos organizados para download — nunca publica sozinha.</p>
+      </div>
+      <div class="feat">
+        <svg class="feat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg>
+        <h3>API própria</h3>
+        <p>Autenticação, tokens, permissões e limite de requisições — pronta para integrar com o que você construir.</p>
+      </div>
+      <div class="feat">
+        <svg class="feat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+        <h3>Modo estudo agendado</h3>
+        <p>Horários definidos por você para pesquisar, organizar e atualizar o que já sabe — sem sair do ar.</p>
+      </div>
+      <div class="feat">
+        <svg class="feat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/></svg>
+        <h3>Filtros de segurança</h3>
+        <p>Nunca gera conteúdo ilegal, golpes ou conteúdo proibido — regras internas fixas, sem exceção.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-pad" id="estudo">
+  <div class="wrap">
+    <div class="eyebrow">MODO ESTUDO</div>
+    <h2 class="section-title">Enquanto você dorme, ela estuda.</h2>
+    <div class="study-panel">
+      <div>
+        <p class="section-sub" style="margin-top:0;">Você escolhe os assuntos e a janela de horário. Durante a sessão, a Auralis pesquisa, lê documentos, remove duplicações e cria novas conexões no banco de conhecimento — sem deixar de atender ninguém.</p>
+      </div>
+      <div class="study-clock">
+        <div class="study-row"><span>Próxima sessão</span><b>Seg · 02:00–08:00</b></div>
+        <div class="study-row"><span>Assuntos definidos</span><b>4 tópicos</b></div>
+        <div class="study-row"><span>Duplicações removidas</span><b>128</b></div>
+        <div class="study-row"><span>Status</span><span class="status-live"><span class="dot-pulse" style="position:relative;"></span>atendendo normalmente</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-pad" id="seguranca">
+  <div class="wrap">
+    <div class="eyebrow">SEGURANÇA</div>
+    <h2 class="section-title">Regras que não mudam, não importa o pedido.</h2>
+    <div class="protocol-list">
+      <div class="protocol-item"><span class="idx">01</span><p><strong>Nunca conteúdo ilegal.</strong> Nenhuma solicitação altera essa regra.</p></div>
+      <div class="protocol-item"><span class="idx">02</span><p><strong>Nunca ajuda a cometer crimes ou golpes.</strong> Filtros internos ativos em toda resposta.</p></div>
+      <div class="protocol-item"><span class="idx">03</span><p><strong>Nunca hospeda automaticamente.</strong> Você recebe os arquivos e decide onde publicar.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="final-cta">
+  <h2 class="section-title" style="margin:0 auto 20px;">Crie sua conta e converse agora.</h2>
+  <div class="hero-ctas">
+    <a class="btn btn-solid" href="auralis-auth.html" style="padding:14px 30px;">Criar Conta</a>
+    <a class="btn btn-ghost" href="auralis-auth.html" style="padding:14px 30px;">Entrar</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap footer-inner">
+    <div class="brand" style="font-size:15px;">Auralis</div>
+    <div class="footer-links">
+      <a href="#">Documentação</a>
+      <a href="#">API</a>
+      <a href="#">Ajuda</a>
+      <a href="#">Segurança</a>
+    </div>
+    <div class="copyright">© 2026 Auralis. Todos os direitos reservados.</div>
+  </div>
+</footer>
+
+<script>
+// ---------- Nav scroll state ----------
+const nav = document.getElementById('nav');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', window.scrollY > 20);
+});
+
+// ---------- Count-up telemetry ----------
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tCards = document.querySelectorAll('.t-value');
+const bars = document.querySelectorAll('.t-bar-fill');
+let telemetryDone = false;
+function animateTelemetry(){
+  if(telemetryDone) return;
+  telemetryDone = true;
+  tCards.forEach(el=>{
+    const target = parseInt(el.dataset.count,10);
+    const suffix = el.dataset.suffix || '';
+    if(reduceMotion){ el.textContent = target.toLocaleString('pt-BR') + suffix; return; }
+    const dur = 1400, start = performance.now();
+    function tick(now){
+      const p = Math.min(1,(now-start)/dur);
+      const ease = 1 - Math.pow(1-p,3);
+      el.textContent = Math.round(target*ease).toLocaleString('pt-BR') + suffix;
+      if(p<1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+  bars.forEach(b=> b.style.width = b.dataset.fill + '%');
+}
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{ if(e.isIntersecting) animateTelemetry(); });
+},{threshold:0.4});
+io.observe(document.getElementById('telemetry-grid'));
+
+// ---------- Genesis particle-text canvas ----------
+(function(){
+  const canvas = document.getElementById('genesis-canvas');
+  const ctx = canvas.getContext('2d');
+  let W,H,dpr;
+  function size(){
+    dpr = Math.min(window.devicePixelRatio||1, 2);
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = W*dpr; canvas.height = H*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  size();
+  window.addEventListener('resize', ()=>{ size(); buildTargets(); });
+
+  let targets = [];
+  function buildTargets(){
+    targets = [];
+    const off = document.createElement('canvas');
+    off.width = W; off.height = H;
+    const octx = off.getContext('2d');
+    const fontSize = Math.min(W/6.4, H*0.62);
+    octx.fillStyle = '#fff';
+    octx.font = `800 ${fontSize}px 'Bricolage Grotesque', sans-serif`;
+    octx.textAlign = 'center';
+    octx.textBaseline = 'middle';
+    octx.fillText('AURALIS', W/2, H/2);
+    const data = octx.getImageData(0,0,W,H).data;
+    const step = Math.max(3, Math.floor(W/230));
+    for(let y=0;y<H;y+=step){
+      for(let x=0;x<W;x+=step){
+        const idx = (y*W+x)*4+3;
+        if(data[idx] > 120){ targets.push({x,y}); }
+      }
+    }
+  }
+  buildTargets();
+
+  // nearest-neighbor edges (based on target layout, computed once)
+  function buildEdges(){
+    const edges = [];
+    const n = targets.length;
+    for(let i=0;i<n;i++){
+      let best = [];
+      for(let j=0;j<n;j++){
+        if(i===j) continue;
+        const dx=targets[i].x-targets[j].x, dy=targets[i].y-targets[j].y;
+        const d = dx*dx+dy*dy;
+        best.push([d,j]);
+      }
+      best.sort((a,b)=>a[0]-b[0]);
+      for(let k=0;k<2 && k<best.length;k++){
+        const j = best[k][1];
+        const key = i<j ? i+'-'+j : j+'-'+i;
+        edges.push({a:i,b:j,key});
+      }
+    }
+    const seen = new Set(); const uniq = [];
+    edges.forEach(e=>{ if(!seen.has(e.key)){ seen.add(e.key); uniq.push(e); } });
+    return uniq;
+  }
+
+  let particles = [];
+  let edges = [];
+  function initParticles(){
+    particles = targets.map(t=>({
+      x: Math.random()*W, y: Math.random()*H,
+      tx: t.x, ty: t.y,
+      sx: 0, sy: 0,
+      vx: (Math.random()-0.5)*0.35, vy: (Math.random()-0.5)*0.35,
+      phase: Math.random()*Math.PI*2
+    }));
+    edges = buildEdges();
+  }
+  initParticles();
+
+  let mode = reduceMotion ? 'settled' : 'ambient';
+  if(reduceMotion){ particles.forEach(p=>{p.x=p.tx;p.y=p.ty;}); }
+  let formStart = 0;
+  const AMBIENT_MS = 1300, FORM_MS = 1600;
+  setTimeout(()=>{
+    if(reduceMotion) return;
+    particles.forEach(p=>{ p.sx=p.x; p.sy=p.y; });
+    formStart = performance.now();
+    mode = 'forming';
+  }, AMBIENT_MS);
+
+  let pulses = [];
+  function spawnPulse(){
+    if(pulses.length > 5 || edges.length===0) return;
+    const e = edges[Math.floor(Math.random()*edges.length)];
+    pulses.push({e, t:0, speed: 0.012 + Math.random()*0.012});
+  }
+  let lastPulse = 0;
+
+  function draw(now){
+    ctx.clearRect(0,0,W,H);
+
+    if(mode==='ambient'){
+      particles.forEach(p=>{
+        p.x += p.vx; p.y += p.vy;
+        if(p.x<0||p.x>W) p.vx*=-1;
+        if(p.y<0||p.y>H) p.vy*=-1;
+      });
+    } else if(mode==='forming'){
+      const p2 = Math.min(1,(now-formStart)/FORM_MS);
+      const ease = 1-Math.pow(1-p2,3);
+      particles.forEach(p=>{
+        p.x = p.sx + (p.tx-p.sx)*ease;
+        p.y = p.sy + (p.ty-p.sy)*ease;
+      });
+      if(p2>=1) mode='settled';
+    } else if(mode==='settled'){
+      particles.forEach(p=>{
+        p.x = p.tx + Math.sin(now*0.0011 + p.phase)*1.1;
+        p.y = p.ty + Math.cos(now*0.0013 + p.phase)*1.1;
+      });
+      if(!reduceMotion && now-lastPulse > 220){ lastPulse = now; spawnPulse(); }
+    }
+
+    // edges
+    ctx.lineWidth = 1;
+    edges.forEach(e=>{
+      const a = particles[e.a], b = particles[e.b];
+      const dx=a.x-b.x, dy=a.y-b.y;
+      const dist = Math.sqrt(dx*dx+dy*dy);
+      let alpha = mode==='ambient' ? 0.05 : Math.max(0, 0.16 - dist*0.0009);
+      ctx.strokeStyle = `rgba(138,124,255,${alpha})`;
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+    });
+
+    // pulses
+    pulses.forEach(pl=>{
+      pl.t += pl.speed;
+      const a = particles[pl.e.a], b = particles[pl.e.b];
+      const x = a.x+(b.x-a.x)*pl.t, y = a.y+(b.y-a.y)*pl.t;
+      ctx.beginPath();
+      ctx.fillStyle = '#48e6c4';
+      ctx.shadowColor = '#48e6c4'; ctx.shadowBlur = 8;
+      ctx.arc(x,y,1.8,0,Math.PI*2); ctx.fill();
+      ctx.shadowBlur = 0;
+    });
+    pulses = pulses.filter(pl=>pl.t<1);
+
+    // particles
+    particles.forEach(p=>{
+      ctx.beginPath();
+      ctx.fillStyle = mode==='ambient' ? 'rgba(241,242,248,0.55)' : 'rgba(241,242,248,0.9)';
+      ctx.arc(p.x,p.y,1.5,0,Math.PI*2); ctx.fill();
+    });
+
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

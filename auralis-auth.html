@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auralis — Entrar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0b14; --glass:rgba(255,255,255,0.045); --glass-strong:rgba(255,255,255,0.075);
+    --glass-border:rgba(255,255,255,0.1); --ink:#f1f2f8; --ink-dim:#9497b3; --ink-faint:#666a86;
+    --violet:#8a7cff; --aurora:#48e6c4; --danger:#ef4b6a; --input-bg:#00000038;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    min-height:100vh;background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;
+    display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;
+    -webkit-font-smoothing:antialiased;padding:24px;
+  }
+  .display{font-family:'Bricolage Grotesque',sans-serif;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  a{color:inherit;}
+  button{font-family:inherit;cursor:pointer;}
+  :focus-visible{outline:2px solid var(--aurora);outline-offset:2px;border-radius:5px;}
+
+  .aurora-field{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;}
+  .blob{position:absolute;border-radius:50%;filter:blur(100px);opacity:0.3;}
+  .blob-1{width:520px;height:520px;background:var(--violet);top:-180px;left:-160px;animation:drift1 26s ease-in-out infinite;}
+  .blob-2{width:460px;height:460px;background:var(--aurora);bottom:-160px;right:-140px;animation:drift2 30s ease-in-out infinite;}
+  @keyframes drift1{0%,100%{transform:translate(0,0)}50%{transform:translate(50px,70px)}}
+  @keyframes drift2{0%,100%{transform:translate(0,0)}50%{transform:translate(-60px,-40px)}}
+  .grid-overlay{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,0.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.035) 1px,transparent 1px);
+    background-size:60px 60px;
+    mask-image:radial-gradient(ellipse 70% 60% at 50% 40%, black 30%, transparent 90%);
+  }
+
+  #netCanvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.55;}
+
+  .card-shell{position:relative;z-index:1;width:100%;max-width:408px;}
+  .brand{display:flex;align-items:center;justify-content:center;gap:9px;font-weight:600;font-size:19px;margin-bottom:26px;}
+  .brand svg{width:28px;height:28px;}
+
+  .card{
+    background:linear-gradient(180deg,#ffffff09,#ffffff02);
+    border:1px solid var(--glass-border);border-radius:20px;padding:30px 28px 26px;
+    box-shadow:0 40px 90px -30px #000000a0;backdrop-filter:blur(18px);
+  }
+  .tabs{display:flex;background:var(--input-bg);border:1px solid var(--glass-border);border-radius:11px;padding:3px;margin-bottom:22px;}
+  .tabs button{flex:1;border:none;background:none;color:var(--ink-faint);font-size:13.5px;font-weight:500;padding:9px 0;border-radius:8px;transition:all .2s;}
+  .tabs button.active{background:var(--glass-strong);color:var(--ink);}
+
+  h1.title{font-size:21px;font-weight:600;margin-bottom:6px;}
+  .subtitle{font-size:13px;color:var(--ink-dim);margin-bottom:22px;line-height:1.5;}
+
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12.5px;color:var(--ink-dim);margin-bottom:6px;}
+  .field input{
+    width:100%;background:var(--input-bg);border:1px solid var(--glass-border);border-radius:10px;
+    padding:11px 13px;color:var(--ink);font-size:14px;outline:none;transition:border-color .2s;
+  }
+  .field input:focus{border-color:var(--violet);}
+  .field input.err{border-color:var(--danger);}
+  .field-err{font-size:11.5px;color:var(--danger);margin-top:5px;display:none;}
+  .field-err.show{display:block;}
+  .pw-wrap{position:relative;}
+  .pw-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--ink-faint);font-size:11.5px;}
+  .pw-toggle:hover{color:var(--ink);}
+
+  .row-between{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;margin-bottom:18px;}
+  .row-between label{display:flex;align-items:center;gap:7px;color:var(--ink-dim);}
+  .link-btn{background:none;border:none;color:var(--aurora);font-size:12.5px;padding:0;}
+  .link-btn:hover{text-decoration:underline;}
+
+  .btn-primary{
+    width:100%;padding:12px;border:none;border-radius:11px;font-size:14.5px;font-weight:500;color:#fff;
+    background:linear-gradient(135deg,var(--violet),#6a5cff);box-shadow:0 12px 28px -12px #8a7cff80;
+    display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,box-shadow .2s;
+  }
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 16px 32px -10px #8a7cffa0;}
+  .btn-primary:disabled{opacity:.55;transform:none;cursor:default;}
+  .spinner{width:15px;height:15px;border-radius:50%;border:2px solid #ffffff50;border-top-color:#fff;animation:spin .7s linear infinite;display:none;}
+  .spinner.show{display:inline-block;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .divider{display:flex;align-items:center;gap:12px;margin:20px 0;font-size:11.5px;color:var(--ink-faint);}
+  .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--glass-border);}
+
+  .btn-google{
+    width:100%;padding:11px;border:1px solid var(--glass-border);border-radius:11px;background:var(--glass);
+    color:var(--ink);font-size:13.5px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:10px;
+    transition:background .2s,border-color .2s;
+  }
+  .btn-google:hover{background:var(--glass-strong);border-color:#ffffff30;}
+
+  .switch-line{text-align:center;font-size:13px;color:var(--ink-dim);margin-top:20px;}
+  .switch-line button{background:none;border:none;color:var(--aurora);font-size:13px;padding:0;}
+  .switch-line button:hover{text-decoration:underline;}
+
+  .back-link{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-dim);background:none;border:none;margin-bottom:16px;}
+  .back-link:hover{color:var(--ink);}
+  .back-link svg{width:13px;height:13px;}
+
+  .success-icon{width:52px;height:52px;border-radius:50%;background:var(--aurora);opacity:0.15;display:flex;align-items:center;justify-content:center;margin:4px auto 18px;position:relative;}
+  .success-icon svg{width:24px;height:24px;color:var(--aurora);position:absolute;}
+
+  .code-row{display:flex;gap:8px;margin-bottom:20px;}
+  .code-row input{
+    width:100%;aspect-ratio:1;text-align:center;font-size:19px;font-family:'JetBrains Mono',monospace;
+    background:var(--input-bg);border:1px solid var(--glass-border);border-radius:10px;color:var(--ink);outline:none;
+  }
+  .code-row input:focus{border-color:var(--violet);}
+
+  .strength{display:flex;gap:4px;margin-top:8px;}
+  .strength div{height:3px;flex:1;border-radius:99px;background:var(--glass-border);transition:background .2s;}
+
+  .view{display:none;}
+  .view.active{display:block;animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--glass-strong);border:1px solid var(--glass-border);backdrop-filter:blur(10px);
+    padding:11px 18px;border-radius:11px;font-size:13px;color:var(--ink);z-index:50;
+    opacity:0;transition:all .3s;pointer-events:none;display:flex;align-items:center;gap:8px;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .toast .d{width:6px;height:6px;border-radius:50%;background:var(--aurora);}
+
+  @media (prefers-reduced-motion: reduce){ .blob{animation:none;} }
+</style>
+</head>
+<body>
+
+<div class="aurora-field"><div class="blob blob-1"></div><div class="blob blob-2"></div></div>
+<div class="grid-overlay"></div>
+<canvas id="netCanvas"></canvas>
+
+<div class="card-shell">
+  <div class="brand display">
+    <svg viewBox="0 0 30 30" fill="none"><circle cx="15" cy="15" r="13.5" stroke="#8a7cff" stroke-width="1.4" opacity="0.55"/><circle cx="15" cy="6" r="2" fill="#48e6c4"/><circle cx="24" cy="19" r="2" fill="#8a7cff"/><circle cx="6" cy="19" r="2" fill="#8a7cff"/><path d="M15 6 L24 19 L6 19 Z" stroke="#ffffff40" stroke-width="1"/></svg>
+    Auralis
+  </div>
+
+  <div class="card">
+
+    <!-- LOGIN / CADASTRO -->
+    <div class="view active" id="view-auth">
+      <div class="tabs">
+        <button id="tabLogin" class="active">Entrar</button>
+        <button id="tabSignup">Criar conta</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="panel-login">
+        <h1 class="title">Bem-vindo de volta</h1>
+        <p class="subtitle">Entre para continuar sua conversa com a Auralis.</p>
+        <form id="loginForm" novalidate>
+          <div class="field">
+            <label for="loginEmail">E-mail</label>
+            <input type="email" id="loginEmail" placeholder="voce@email.com" autocomplete="email">
+            <div class="field-err" id="loginEmailErr">Digite um e-mail válido.</div>
+          </div>
+          <div class="field">
+            <label for="loginPw">Senha</label>
+            <div class="pw-wrap">
+              <input type="password" id="loginPw" placeholder="••••••••" autocomplete="current-password">
+              <button type="button" class="pw-toggle" data-target="loginPw">mostrar</button>
+            </div>
+            <div class="field-err" id="loginPwErr">Digite sua senha.</div>
+          </div>
+          <div class="row-between">
+            <label><input type="checkbox" id="rememberMe"> Lembrar de mim</label>
+            <button type="button" class="link-btn" id="forgotLink">Esqueci minha senha</button>
+          </div>
+          <button type="submit" class="btn-primary" id="loginSubmit"><span class="spinner" id="loginSpin"></span><span>Entrar</span></button>
+        </form>
+        <div class="divider">ou continue com</div>
+        <button class="btn-google" id="googleLoginBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.85-.08-1.66-.22-2.44H12v4.62h6.46c-.28 1.5-1.13 2.77-2.4 3.62v3h3.88c2.27-2.09 3.56-5.17 3.56-8.8Z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.9l-3.88-3c-1.08.72-2.45 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.95H1.26v3.1C3.23 21.3 7.3 24 12 24Z"/><path fill="#FBBC05" d="M5.27 14.3a7.2 7.2 0 0 1 0-4.6v-3.1H1.26a12 12 0 0 0 0 10.8l4-3.1Z"/><path fill="#EA4335" d="M12 4.75c1.76 0 3.34.6 4.58 1.79l3.44-3.44C17.95 1.19 15.24 0 12 0 7.3 0 3.23 2.7 1.26 6.6l4 3.1C6.22 6.86 8.87 4.75 12 4.75Z"/></svg>
+          Continuar com Google
+        </button>
+        <p class="switch-line">Ainda não tem conta? <button type="button" id="toSignup">Criar conta</button></p>
+      </div>
+
+      <!-- CADASTRO -->
+      <div id="panel-signup" style="display:none;">
+        <h1 class="title">Crie sua conta</h1>
+        <p class="subtitle">Comece a conversar com a Auralis em menos de um minuto.</p>
+        <form id="signupForm" novalidate>
+          <div class="field">
+            <label for="suName">Nome</label>
+            <input type="text" id="suName" placeholder="Seu nome" autocomplete="name">
+            <div class="field-err" id="suNameErr">Digite seu nome.</div>
+          </div>
+          <div class="field">
+            <label for="suEmail">E-mail</label>
+            <input type="email" id="suEmail" placeholder="voce@email.com" autocomplete="email">
+            <div class="field-err" id="suEmailErr">Digite um e-mail válido.</div>
+          </div>
+          <div class="field">
+            <label for="suPw">Senha</label>
+            <div class="pw-wrap">
+              <input type="password" id="suPw" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+              <button type="button" class="pw-toggle" data-target="suPw">mostrar</button>
+            </div>
+            <div class="strength" id="strengthBar"><div></div><div></div><div></div><div></div></div>
+            <div class="field-err" id="suPwErr">A senha precisa ter pelo menos 8 caracteres.</div>
+          </div>
+          <div class="field" style="margin-bottom:16px;">
+            <label for="suPw2">Confirmar senha</label>
+            <input type="password" id="suPw2" placeholder="Repita a senha" autocomplete="new-password">
+            <div class="field-err" id="suPw2Err">As senhas não coincidem.</div>
+          </div>
+          <div class="row-between" style="margin-bottom:16px;">
+            <label><input type="checkbox" id="acceptTerms"> Aceito os termos de uso e a política de privacidade</label>
+          </div>
+          <button type="submit" class="btn-primary" id="signupSubmit"><span class="spinner" id="signupSpin"></span><span>Criar conta</span></button>
+        </form>
+        <div class="divider">ou continue com</div>
+        <button class="btn-google" id="googleSignupBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.85-.08-1.66-.22-2.44H12v4.62h6.46c-.28 1.5-1.13 2.77-2.4 3.62v3h3.88c2.27-2.09 3.56-5.17 3.56-8.8Z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.9l-3.88-3c-1.08.72-2.45 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.95H1.26v3.1C3.23 21.3 7.3 24 12 24Z"/><path fill="#FBBC05" d="M5.27 14.3a7.2 7.2 0 0 1 0-4.6v-3.1H1.26a12 12 0 0 0 0 10.8l4-3.1Z"/><path fill="#EA4335" d="M12 4.75c1.76 0 3.34.6 4.58 1.79l3.44-3.44C17.95 1.19 15.24 0 12 0 7.3 0 3.23 2.7 1.26 6.6l4 3.1C6.22 6.86 8.87 4.75 12 4.75Z"/></svg>
+          Continuar com Google
+        </button>
+        <p class="switch-line">Já tem conta? <button type="button" id="toLogin">Entrar</button></p>
+      </div>
+    </div>
+
+    <!-- ESQUECI SENHA -->
+    <div class="view" id="view-forgot">
+      <button class="back-link" id="backFromForgot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>Voltar</button>
+      <h1 class="title">Recuperar senha</h1>
+      <p class="subtitle">Digite o e-mail da sua conta. Vamos enviar um link para você criar uma nova senha.</p>
+      <form id="forgotForm" novalidate>
+        <div class="field">
+          <label for="forgotEmail">E-mail</label>
+          <input type="email" id="forgotEmail" placeholder="voce@email.com">
+          <div class="field-err" id="forgotEmailErr">Digite um e-mail válido.</div>
+        </div>
+        <button type="submit" class="btn-primary" id="forgotSubmit"><span class="spinner" id="forgotSpin"></span><span>Enviar link de recuperação</span></button>
+      </form>
+    </div>
+
+    <!-- LINK ENVIADO -->
+    <div class="view" id="view-forgot-sent">
+      <div class="success-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m4 12 6 6L20 6"/></svg></div>
+      <h1 class="title" style="text-align:center;">Verifique seu e-mail</h1>
+      <p class="subtitle" style="text-align:center;">Enviamos um link de recuperação para <b class="mono" id="sentToEmail" style="color:var(--ink);"></b>. Ele expira em 15 minutos.</p>
+      <button class="btn-primary" id="backToLoginFromSent">Voltar para o login</button>
+      <p class="switch-line">Não recebeu? <button type="button" id="resendForgot">Reenviar link</button></p>
+    </div>
+
+    <!-- VERIFICAÇÃO DE E-MAIL -->
+    <div class="view" id="view-verify">
+      <h1 class="title">Confirme seu e-mail</h1>
+      <p class="subtitle">Enviamos um código de 6 dígitos para <b class="mono" id="verifyEmail" style="color:var(--ink);"></b>.</p>
+      <div class="code-row" id="codeRow">
+        <input maxlength="1" inputmode="numeric">
+        <input maxlength="1" inputmode="numeric">
+        <input maxlength="1" inputmode="numeric">
+        <input maxlength="1" inputmode="numeric">
+        <input maxlength="1" inputmode="numeric">
+        <input maxlength="1" inputmode="numeric">
+      </div>
+      <button class="btn-primary" id="verifySubmit"><span class="spinner" id="verifySpin"></span><span>Confirmar e entrar</span></button>
+      <p class="switch-line">Não recebeu o código? <button type="button" id="resendVerify">Reenviar código</button></p>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"><span class="d"></span><span id="toastMsg"></span></div>
+
+<script>
+// ---------- ambient neural network background ----------
+(function(){
+  const c = document.getElementById('netCanvas'); const ctx = c.getContext('2d');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W,H,pts=[];
+  function size(){ W=c.width=innerWidth; H=c.height=innerHeight; }
+  size(); window.addEventListener('resize', size);
+  const N = Math.min(46, Math.floor((innerWidth*innerHeight)/38000));
+  for(let i=0;i<N;i++) pts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.15,vy:(Math.random()-.5)*.15});
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p=>{ if(!reduce){ p.x+=p.vx; p.y+=p.vy; if(p.x<0||p.x>W)p.vx*=-1; if(p.y<0||p.y>H)p.vy*=-1; } });
+    for(let i=0;i<pts.length;i++){
+      for(let j=i+1;j<pts.length;j++){
+        const dx=pts[i].x-pts[j].x, dy=pts[i].y-pts[j].y, d=Math.sqrt(dx*dx+dy*dy);
+        if(d<160){ ctx.strokeStyle=`rgba(138,124,255,${0.12*(1-d/160)})`; ctx.beginPath(); ctx.moveTo(pts[i].x,pts[i].y); ctx.lineTo(pts[j].x,pts[j].y); ctx.stroke(); }
+      }
+    }
+    pts.forEach(p=>{ ctx.fillStyle='rgba(241,242,248,0.5)'; ctx.beginPath(); ctx.arc(p.x,p.y,1.3,0,Math.PI*2); ctx.fill(); });
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+
+// ---------- view switching ----------
+const views = ['view-auth','view-forgot','view-forgot-sent','view-verify'];
+function showView(id){ views.forEach(v=> document.getElementById(v).classList.toggle('active', v===id)); }
+
+function showPanel(which){
+  document.getElementById('panel-login').style.display = which==='login' ? '' : 'none';
+  document.getElementById('panel-signup').style.display = which==='signup' ? '' : 'none';
+  document.getElementById('tabLogin').classList.toggle('active', which==='login');
+  document.getElementById('tabSignup').classList.toggle('active', which==='signup');
+}
+document.getElementById('tabLogin').addEventListener('click', ()=>{ showView('view-auth'); showPanel('login'); });
+document.getElementById('tabSignup').addEventListener('click', ()=>{ showView('view-auth'); showPanel('signup'); });
+document.getElementById('toSignup').addEventListener('click', ()=>{ showPanel('signup'); });
+document.getElementById('toLogin').addEventListener('click', ()=>{ showPanel('login'); });
+
+document.getElementById('forgotLink').addEventListener('click', ()=> showView('view-forgot'));
+document.getElementById('backFromForgot').addEventListener('click', ()=>{ showView('view-auth'); showPanel('login'); });
+document.getElementById('backToLoginFromSent').addEventListener('click', ()=>{ showView('view-auth'); showPanel('login'); });
+
+// ---------- toast ----------
+function toast(msg){
+  const t = document.getElementById('toast'); document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show'); clearTimeout(window.__toastT); window.__toastT = setTimeout(()=> t.classList.remove('show'), 2600);
+}
+
+// ---------- password show/hide ----------
+document.querySelectorAll('.pw-toggle').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const inp = document.getElementById(btn.dataset.target);
+    const showing = inp.type === 'text';
+    inp.type = showing ? 'password' : 'text';
+    btn.textContent = showing ? 'mostrar' : 'ocultar';
+  });
+});
+
+// ---------- validation helpers ----------
+const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function setErr(inputId, errId, show){
+  document.getElementById(inputId).classList.toggle('err', show);
+  document.getElementById(errId).classList.toggle('show', show);
+}
+function busy(btnId, spinId, on){
+  document.getElementById(btnId).disabled = on;
+  document.getElementById(spinId).classList.toggle('show', on);
+}
+
+// ---------- login ----------
+document.getElementById('loginForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value.trim();
+  const pw = document.getElementById('loginPw').value;
+  const emailOk = emailRe.test(email), pwOk = pw.length>0;
+  setErr('loginEmail','loginEmailErr', !emailOk);
+  setErr('loginPw','loginPwErr', !pwOk);
+  if(!emailOk || !pwOk) return;
+  busy('loginSubmit','loginSpin', true);
+  setTimeout(()=>{ busy('loginSubmit','loginSpin', false); localStorage.setItem('auralis_email', email); toast('Login realizado. Entrando no chat…'); setTimeout(()=> window.location.href='auralis-chat.html', 700); }, 1100);
+});
+document.getElementById('googleLoginBtn').addEventListener('click', ()=>{
+  toast('Abrindo login com Google…');
+  setTimeout(()=>{ localStorage.setItem('auralis_email','voce@gmail.com'); window.location.href='auralis-chat.html'; }, 900);
+});
+document.getElementById('googleSignupBtn').addEventListener('click', ()=>{
+  toast('Abrindo cadastro com Google…');
+  setTimeout(()=>{ localStorage.setItem('auralis_email','voce@gmail.com'); window.location.href='auralis-chat.html'; }, 900);
+});
+
+// ---------- signup ----------
+document.getElementById('suPw').addEventListener('input', e=>{
+  const v = e.target.value;
+  let score = 0;
+  if(v.length>=8) score++;
+  if(/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+  if(/[0-9]/.test(v)) score++;
+  if(/[^A-Za-z0-9]/.test(v)) score++;
+  const bars = document.querySelectorAll('#strengthBar div');
+  const colors = ['#ef4b6a','#ef4b6a','#e6b34e','#48e6c4'];
+  bars.forEach((b,i)=>{ b.style.background = i < score ? colors[Math.max(score-1,0)] : 'var(--glass-border)'; });
+});
+
+document.getElementById('signupForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const name = document.getElementById('suName').value.trim();
+  const email = document.getElementById('suEmail').value.trim();
+  const pw = document.getElementById('suPw').value;
+  const pw2 = document.getElementById('suPw2').value;
+  const nameOk = name.length>0, emailOk = emailRe.test(email), pwOk = pw.length>=8, matchOk = pw===pw2 && pw2.length>0;
+  setErr('suName','suNameErr', !nameOk);
+  setErr('suEmail','suEmailErr', !emailOk);
+  setErr('suPw','suPwErr', !pwOk);
+  setErr('suPw2','suPw2Err', !matchOk);
+  if(!document.getElementById('acceptTerms').checked){ toast('Aceite os termos de uso para continuar.'); return; }
+  if(!nameOk || !emailOk || !pwOk || !matchOk) return;
+  busy('signupSubmit','signupSpin', true);
+  setTimeout(()=>{
+    busy('signupSubmit','signupSpin', false);
+    document.getElementById('verifyEmail').textContent = email;
+    showView('view-verify');
+    focusFirstCode();
+  }, 1100);
+});
+
+// ---------- forgot password ----------
+document.getElementById('forgotForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const email = document.getElementById('forgotEmail').value.trim();
+  const ok = emailRe.test(email);
+  setErr('forgotEmail','forgotEmailErr', !ok);
+  if(!ok) return;
+  busy('forgotSubmit','forgotSpin', true);
+  setTimeout(()=>{
+    busy('forgotSubmit','forgotSpin', false);
+    document.getElementById('sentToEmail').textContent = email;
+    showView('view-forgot-sent');
+  }, 1000);
+});
+document.getElementById('resendForgot').addEventListener('click', ()=> toast('Link reenviado.'));
+document.getElementById('resendVerify').addEventListener('click', ()=> toast('Código reenviado.'));
+
+// ---------- verification code ----------
+function focusFirstCode(){ document.querySelector('#codeRow input').focus(); }
+const codeInputs = Array.from(document.querySelectorAll('#codeRow input'));
+codeInputs.forEach((inp, i)=>{
+  inp.addEventListener('input', ()=>{
+    inp.value = inp.value.replace(/[^0-9]/g,'');
+    if(inp.value && i<codeInputs.length-1) codeInputs[i+1].focus();
+  });
+  inp.addEventListener('keydown', e=>{
+    if(e.key==='Backspace' && !inp.value && i>0) codeInputs[i-1].focus();
+  });
+  inp.addEventListener('paste', e=>{
+    const text = (e.clipboardData.getData('text')||'').replace(/[^0-9]/g,'').slice(0,6);
+    if(text){ e.preventDefault(); text.split('').forEach((d,idx)=>{ if(codeInputs[idx]) codeInputs[idx].value = d; }); codeInputs[Math.min(text.length,6)-1]?.focus(); }
+  });
+});
+document.getElementById('verifySubmit').addEventListener('click', ()=>{
+  const code = codeInputs.map(i=>i.value).join('');
+  if(code.length<6){ toast('Digite o código completo.'); return; }
+  busy('verifySubmit','verifySpin', true);
+  setTimeout(()=>{ busy('verifySubmit','verifySpin', false); const em = document.getElementById('verifyEmail').textContent; if(em) localStorage.setItem('auralis_email', em); toast('E-mail verificado! Entrando no chat…'); setTimeout(()=> window.location.href='auralis-chat.html', 700); }, 1000);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+AURALIS IA — PACOTE DE INTERFACE (FRONT-END)
+=============================================
+
+Arquivos:
+- index.html            -> Tela inicial (landing page)
+- auralis-auth.html      -> Login / Cadastro / Recuperar senha / Verificar e-mail
+- auralis-chat.html      -> Chat funcional (conversas, anexos, copiar/regenerar, tema claro/escuro)
+- auralis-brain.html     -> Tela "Cérebro da IA" (conhecimento, evolução, confiança)
+- auralis-admin.html     -> Painel Administrativo (dashboard, usuários, conversas, logs, API, monitoramento, backup, estatísticas)
+
+Acesso de administrador:
+Só o e-mail freestyle005556@gmail.com vê o link "Painel ADM" no chat e consegue
+abrir auralis-admin.html. Qualquer outro e-mail que fizer login (ou tentar
+acessar o painel direto pela URL) vê uma tela de "Acesso restrito".
+Isso é simulado com localStorage (guardado no navegador), então funciona
+por navegador/dispositivo — não é uma autenticação real de servidor ainda.
+
+Como hospedar:
+Todos os arquivos são HTML/CSS/JS puros (sem build, sem dependências de servidor).
+Basta subir a pasta inteira em qualquer hospedagem de arquivos estáticos
+(Netlify, Vercel, GitHub Pages, cPanel, etc.) mantendo os nomes de arquivo
+como estão, pois as páginas se linkam entre si por esses nomes.
+
+Importante:
+Esta é a camada visual (front-end) da plataforma, com dados e respostas
+simulados — como previsto no documento de especificação original. Não há
+IA real, banco de dados ou autenticação real por trás ainda. Isso é o
+próximo passo: construir o back-end (cérebro/IA própria, banco de
+conhecimento, autenticação real, API própria) e conectar a essas telas.
